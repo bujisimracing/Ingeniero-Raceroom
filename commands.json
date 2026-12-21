@@ -1,0 +1,38 @@
+{
+  "damage": [
+    "daños",
+    "estado del coche",
+    "cómo está el coche",
+    "tengo daños"
+  ],
+  "tires": [
+    "neumáticos",
+    "estado de neumáticos",
+    "cómo están los neumáticos",
+    "gomas"
+  ],
+  "fuel": [
+    "combustible",
+    "gasolina",
+    "cuánto combustible queda",
+    "cómo vamos de gasolina"
+  ],
+  "time_remaining": [
+    "cuánto falta para terminar",
+    "cuánto queda",
+    "vueltas restantes",
+    "cuántas vueltas quedan"
+  ],
+  "pit_window": [
+    "cuánto falta para parar",
+    "cuándo entro",
+    "cuándo paro",
+    "parada en boxes"
+  ],
+  "pace": [
+    "ritmo",
+    "cómo vamos de ritmo",
+    "ritmo de carrera",
+    "cómo van los rivales"
+  ]
+}
