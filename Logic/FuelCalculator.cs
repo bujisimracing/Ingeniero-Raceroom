@@ -4,14 +4,19 @@ namespace RaceRoomEngineer.Logic
 {
     public class FuelCalculator
     {
+        private const double SafetyMarginLaps = 0.8;
+
         private int _lastProcessedLap = -1;
         private double _fuelAtLastLap = -1;
         public double AverageFuelPerLap => _fuelPerLapHistory.Count > 0 ? _fuelPerLapHistory.Average() : 0;
+        public int EstimatedRemainingLaps { get; private set; } = 0;
+
         private readonly List<double> _fuelPerLapHistory = new();
         private readonly List<double> _lapTimeHistory = new();
 
         private bool _twoLapsWarningGiven = false;
         private bool _pitNowWarningGiven = false;
+        private bool _emergencyWarningGiven = false;
 
         public string? ProcessTelemetry(TelemetryData data)
         {
@@ -20,9 +25,22 @@ namespace RaceRoomEngineer.Logic
             {
                 _twoLapsWarningGiven = false;
                 _pitNowWarningGiven = false;
+                _emergencyWarningGiven = false;
             }
 
-            // Solo recalculamos cuando completamos una nueva vuelta
+            // Aviso de emergencia en tiempo real (en mitad de vuelta) si bajamos del margen seguro
+            if (_fuelPerLapHistory.Count > 0 && !data.InPitLane && !_emergencyWarningGiven)
+            {
+                double currentAvgFuel = _fuelPerLapHistory.Average();
+                double currentLapsLeft = data.FuelLeft / currentAvgFuel;
+                if (currentLapsLeft <= 1.2 && EstimatedRemainingLaps > 1)
+                {
+                    _emergencyWarningGiven = true;
+                    return "Atención, combustible crítico. Entra a boxes en esta vuelta o no llegas.";
+                }
+            }
+
+            // Solo recalculamos el consumo cuando completamos una nueva vuelta
             if (data.CompletedLaps <= _lastProcessedLap)
                 return null;
 
@@ -55,26 +73,28 @@ namespace RaceRoomEngineer.Logic
                 ? data.TotalLaps - data.CompletedLaps
                 : Math.Ceiling(data.SessionTimeRemaining / avgLapTime) + 1;
 
+            EstimatedRemainingLaps = (int)Math.Max(0, lapsRemaining);
+
             double lapsOfFuelLeft = data.FuelLeft / avgFuelPerLap;
-            double fuelNeededTotal = lapsRemaining * avgFuelPerLap;
+            double fuelNeededTotal = (lapsRemaining + SafetyMarginLaps) * avgFuelPerLap;
             double fuelToAdd = Math.Ceiling(fuelNeededTotal - data.FuelLeft);
 
             // Resumen silencioso en consola
-            Console.WriteLine($"Vuelta {data.CompletedLaps} | Consumo: {avgFuelPerLap:F2}L | Quedan: {data.FuelLeft:F1}L ({lapsOfFuelLeft:F1} vtas) | Faltan: {lapsRemaining} vtas | Añadir: {Math.Max(0, fuelToAdd)}L");
+            Console.WriteLine($"Vuelta {data.CompletedLaps} | Consumo: {avgFuelPerLap:F2}L | Quedan: {data.FuelLeft:F1}L ({lapsOfFuelLeft:F1} vtas) | Faltan: {lapsRemaining} vtas | Añadir (+{SafetyMarginLaps} vta): {Math.Max(0, fuelToAdd)}L");
 
-            // Si nos llega para terminar la carrera, no molestamos
+            // Si nos llega con el margen de 0.8 vueltas para terminar, no molestamos
             if (fuelToAdd <= 0)
                 return null;
 
-            // Aviso 1: Quedan 2 vueltas (o menos) para entrar, pero todavía no es esta
-            if (lapsOfFuelLeft <= 3.0 && lapsOfFuelLeft > 1.5 && !_twoLapsWarningGiven)
+            // Aviso 1: Aviso previo (entre 2.0 y 3.3 vueltas restantes)
+            if (lapsOfFuelLeft <= 3.3 && lapsOfFuelLeft > 2.0 && !_twoLapsWarningGiven)
             {
                 _twoLapsWarningGiven = true;
                 return $"En 2 vueltas entramos a repostar. Piensa en añadir {fuelToAdd} litros.";
             }
 
-            // Aviso 2: Hay que entrar en esta misma vuelta
-            if (lapsOfFuelLeft <= 1.5 && !_pitNowWarningGiven)
+            // Aviso 2: Hay que entrar en esta vuelta (con margen de 0.8 vueltas en la recámara)
+            if (lapsOfFuelLeft <= 2.0 && !_pitNowWarningGiven)
             {
                 _pitNowWarningGiven = true;
                 return $"Vas pa dentro, sin paquetes ni falacias. Entra ya y añade {fuelToAdd} litros.";

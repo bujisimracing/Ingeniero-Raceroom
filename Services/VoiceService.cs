@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Media;
+using System.Text;
 
 namespace RaceRoomEngineer.Services
 {
@@ -75,6 +76,7 @@ namespace RaceRoomEngineer.Services
                     RedirectStandardInput = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
+                    StandardInputEncoding = new UTF8Encoding(false),
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
@@ -82,7 +84,7 @@ namespace RaceRoomEngineer.Services
                 using var process = Process.Start(psi);
                 if (process == null) return;
 
-                // Pasamos el texto a Piper y cerramos la entrada para que genere el WAV
+                // Pasamos el texto a Piper en UTF-8 sin BOM y cerramos la entrada para que genere el WAV
                 process.StandardInput.WriteLine(text);
                 process.StandardInput.Close();
                 process.WaitForExit();

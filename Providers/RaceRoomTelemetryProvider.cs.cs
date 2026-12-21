@@ -46,7 +46,6 @@ namespace RaceRoomEngineer.Providers
                 }
             }
 
-            // Si RaceRoom no está abierto o no hay sesión activa, devolvemos un estado vacío
             return new TelemetryData();
         }
 
@@ -61,7 +60,6 @@ namespace RaceRoomEngineer.Providers
             }
             catch (FileNotFoundException)
             {
-                // RaceRoom aún no está abierto; seguiremos intentando en silencio
                 _connected = false;
             }
             catch (Exception ex)
@@ -82,6 +80,26 @@ namespace RaceRoomEngineer.Providers
 
         private static TelemetryData MapToTelemetryData(Shared r3e)
         {
+            double carAheadLastLap = 0;
+            double carBehindLastLap = 0;
+
+            if (r3e.DriverData != null && r3e.Position > 0 && r3e.NumCars > 1)
+            {
+                int count = Math.Min(r3e.NumCars, r3e.DriverData.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    var driver = r3e.DriverData[i];
+                    if (driver.Place == r3e.Position - 1)
+                    {
+                        carAheadLastLap = driver.SectorTimePreviousSelf.Sector3;
+                    }
+                    else if (driver.Place == r3e.Position + 1)
+                    {
+                        carBehindLastLap = driver.SectorTimePreviousSelf.Sector3;
+                    }
+                }
+            }
+
             return new TelemetryData
             {
                 CompletedLaps = r3e.CompletedLaps,
@@ -91,19 +109,20 @@ namespace RaceRoomEngineer.Providers
                 FuelCapacity = r3e.FuelCapacity,
                 LastLapTime = r3e.LapTimePreviousSelf,
                 InPitLane = r3e.InPitlane == 1,
+                TrackSector = r3e.TrackSector,
 
-                // Desgaste de neumáticos (1.0 = nuevo, 0.0 = destrozado)
                 TireWearFL = r3e.TireWear.FrontLeft,
                 TireWearFR = r3e.TireWear.FrontRight,
                 TireWearRL = r3e.TireWear.RearLeft,
                 TireWearRR = r3e.TireWear.RearRight,
 
-                // Limitador y velocidad en boxes
+                CarAheadLastLap = carAheadLastLap,
+                CarBehindLastLap = carBehindLastLap,
+
                 CarSpeedKmh = r3e.CarSpeed * 3.6,
                 PitLimiterOn = r3e.PitLimiter == 1,
                 PitSpeedLimitKmh = r3e.SessionPitSpeedLimit * 3.6,
 
-                // Daños del coche (1.0 = perfecto, 0.0 = destrozado)
                 AeroDamage = r3e.CarDamage.Aerodynamics,
                 EngineDamage = r3e.CarDamage.Engine,
                 TransmissionDamage = r3e.CarDamage.Transmission,
