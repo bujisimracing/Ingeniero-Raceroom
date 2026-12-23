@@ -1,39 +1,48 @@
-# RaceRoom Engineer — versión v1.0
+# RaceRoom Engineer
 
-Ingeniero de pista y spotter por voz en español para **RaceRoom Racing Experience**, ligero, 100% local y autocontenido.
+Ingeniero de pista y spotter por voz en español para **RaceRoom Racing Experience**. Ligero, local y autocontenido: funciona directamente en tu PC sin depender de internet ni de servidores externos.
 
-## Características de la v1.0
-- **Voz neuronal offline (Piper TTS):** locución natural en español sin depender de internet ni de las voces robóticas por defecto de Windows.
-- **Comandos de voz personalizables:** reconocimiento en español mediante `System.Speech` con gramática cerrada para evitar falsos positivos con el ruido del motor o del volante.
-- **Modos de micrófono a elegir:** micrófono abierto continuo o modo **Pulsar para hablar (Push-to-Talk)** de un solo toque con la tecla que elijas.
-- **Módulos de ingeniería en pista:**
-  - Spotter / radar lateral de seguridad.
-  - Monitor y aviso de limitador de boxes.
-  - Parte automático al salir de boxes y reporte de daños.
-  - Cálculo de combustible restante y vueltas estimadas.
+> El proyecto está en desarrollo activo y recibe mejoras y nuevas funciones de forma continua. Para ver los cambios de cada actualización, consulta la sección de [Releases](../../releases).
+
+## Qué ofrece
+
+- **Voz neuronal offline (Piper TTS):** locución natural en español sin usar las voces robóticas por defecto de Windows.
+- **Comandos de voz personalizables:** reconocimiento de voz en español mediante `System.Speech` con gramática cerrada, pensado para evitar falsos positivos con el ruido del motor o del volante.
+- **Dos modos de micrófono:** escucha continua o **Pulsar para hablar (Push-to-Talk)** con la tecla que elijas.
+- **Telemetría en tiempo real de RaceRoom:** lectura directa de la memoria compartida del juego para asistirte durante la sesión:
+  - Spotter y avisos de seguridad en pista.
+  - Gestión de combustible, consumo por vuelta y estimación de vueltas restantes (tanto en carreras por vueltas como por tiempo).
   - Monitor de desgaste de neumáticos (*cliff*).
+  - Avisos de boxes y limitador de velocidad.
+  - Reporte de daños y parte al salir de boxes.
   - Seguimiento de ritmo de rivales.
 
-> **Nota:** Esta versión v1.0 funciona actualmente con el proveedor de telemetría simulada. La conexión a la memoria compartida real de RaceRoom (`R3E.cs`) y la interfaz gráfica llegarán en próximas actualizaciones.
+## Cómo usarlo
 
-## Cómo usarlo (para jugadores)
-1. Descarga **`RaceRoomEngineer-v1.0.zip`** desde la sección de [Releases](../../releases).
-2. Descomprime la carpeta donde prefieras.
+1. Descarga la **última versión** disponible en la sección de [Releases](../../releases).
+2. Descomprime el archivo en la carpeta que prefieras.
 3. Ejecuta **`RaceRoomEngineer.exe`**.
-4. Elige si prefieres el micrófono en modo continuo (**1**) o con tecla de pulsar para hablar (**2**).
+4. Elige si prefieres el micrófono en modo continuo (**1**) o **Pulsar para hablar** (**2**).
+5. Abre RaceRoom y sal a pista; el ingeniero se conectará automáticamente.
 
 ### Requisito en Windows
 Para que funcione el reconocimiento de voz por micrófono, asegúrate de tener instalado el paquete de idioma **Español** en **Configuración de Windows → Hora e idioma → Voz**.
 
-## Cómo personalizar los comandos de voz
-Puedes añadir o cambiar las frases que reconoce el ingeniero editando el archivo **`commands.json`** (está al lado del `.exe`) con el Bloc de notas, sin necesidad de recompilar nada:
+## Personalizar los comandos de voz
 
-```json
-{
-  "damage": ["daños", "estado del coche", "cómo está el coche", "tengo daños"],
-  "tires": ["neumáticos", "estado de neumáticos", "cómo están los neumáticos", "gomas"],
-  "fuel": ["combustible", "gasolina", "cuánto combustible queda", "cómo vamos de gasolina"],
-  "time_remaining": ["cuánto falta para terminar", "cuánto queda", "vueltas restantes", "cuántas vueltas quedan"],
-  "pit_window": ["cuánto falta para parar", "cuándo entro", "cuándo paro", "parada en boxes"],
-  "pace": ["ritmo", "cómo vamos de ritmo", "ritmo de carrera", "cómo van los rivales"]
-}
+Puedes añadir, borrar o cambiar las frases que reconoce el ingeniero editando el archivo **`commands.json`** (situado junto al ejecutable), sin necesidad de tocar código ni recompilar nada.
+
+Tienes las instrucciones paso a paso en **`guiaComandosVoz.txt`**.
+
+## Próximas mejoras
+
+La herramienta sigue evolucionando a partir de pruebas reales en pista. Entre las ideas previstas para futuras actualizaciones están:
+- Cálculo de gasolina de salida desde sesiones de práctica.
+- Avisos de banderas en pista y notificación de última vuelta.
+- Estrategia interactiva en boxes (arriesgar o asegurar).
+- Avisos de incidentes y tráfico lento en el sector delantero.
+- Diferencias en tiempo real (*gaps*) y evolución de ritmo respecto a los rivales.
+- Gestión de temperaturas y presiones de neumáticos.
+- Resumen post-carrera o por stint (mejor vuelta, consumo medio y desgaste).
+- Perfiles de nivel de detalle del ingeniero (modo silencioso solo con alertas críticas o modo completo).
+- Interfaz gráfica ligera o icono en la bandeja del sistema para configurar micrófono, volumen y tecla Push-to-Talk.
