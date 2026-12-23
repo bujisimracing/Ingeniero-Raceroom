@@ -33,6 +33,13 @@ namespace RaceRoomEngineer.Logic
                 _emergencyWarningGiven = false;
             }
 
+            // Si la carrera ha terminado, no lanzamos mas avisos de combustible
+            if (data.IsRaceFinished)
+            {
+                EstimatedRemainingLaps = 0;
+                return null;
+            }
+
             // 2. Actualizamos vueltas restantes en tiempo real (clave para carreras por tiempo)
             if (data.TotalLaps > 0)
             {
@@ -58,7 +65,7 @@ namespace RaceRoomEngineer.Logic
                 _emergencyWarningGiven = false;
             }
 
-            // 4. Aviso de emergencia en tiempo real (solo si ya tenemos historial fiable)
+            // 4. Aviso de emergencia en tiempo real (solo si ya tenemos historial fiable y no estamos en pit)
             if (_fuelPerLapHistory.Count > 0 && !data.InPitLane && !_emergencyWarningGiven)
             {
                 double currentAvgFuel = _fuelPerLapHistory.Average();
@@ -106,7 +113,7 @@ namespace RaceRoomEngineer.Logic
             _lastProcessedLap = data.CompletedLaps;
             _fuelAtLastLap = data.FuelLeft;
 
-            if (_fuelPerLapHistory.Count == 0)
+            if (_fuelPerLapHistory.Count == 0 || data.InPitLane)
                 return null;
 
             double avgFuelPerLap = _fuelPerLapHistory.Average();

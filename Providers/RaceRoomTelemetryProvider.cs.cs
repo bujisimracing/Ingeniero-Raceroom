@@ -1,10 +1,12 @@
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using RaceRoomEngineer.Models;
 using R3E.Data;
 
 namespace RaceRoomEngineer.Providers
 {
+    [SupportedOSPlatform("windows")]
     public class RaceRoomTelemetryProvider : ITelemetryProvider, IDisposable
     {
         private const string MappedFileName = "$R3E";
@@ -110,6 +112,9 @@ namespace RaceRoomEngineer.Providers
                 LastLapTime = r3e.LapTimePreviousSelf,
                 InPitLane = r3e.InPitlane == 1,
                 TrackSector = r3e.TrackSector,
+                IsRaceFinished = r3e.Flags.Checkered == 1
+                    || (r3e.NumberOfLaps > 0 && r3e.CompletedLaps >= r3e.NumberOfLaps)
+                    || (r3e.NumberOfLaps <= 0 && r3e.SessionTimeRemaining <= 0 && r3e.CompletedLaps > 0),
 
                 TireWearFL = r3e.TireWear.FrontLeft,
                 TireWearFR = r3e.TireWear.FrontRight,

@@ -3,6 +3,8 @@ using RaceRoomEngineer.Models;
 using RaceRoomEngineer.Providers;
 using RaceRoomEngineer.Services;
 
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
+
 ITelemetryProvider provider = new RaceRoomTelemetryProvider();
 var fuelCalculator = new FuelCalculator();
 var tireMonitor = new TireMonitor(cliffThreshold: 0.35);
@@ -142,32 +144,36 @@ while (true)
     // En cuanto entramos a pista, reseteamos el aviso por si luego volvemos al menu
     waitingMessageShown = false;
 
-    // Prioridad 1: Spotter (seguridad en pista)
-    var spotterAlert = spotter.ProcessTelemetry(data);
-    if (!string.IsNullOrEmpty(spotterAlert))
-        voice.Speak(spotterAlert);
+    // Si la carrera ha terminado, silenciamos alertas de spotter, boxes, combustible y neumaticos
+    if (!data.IsRaceFinished)
+    {
+        // Prioridad 1: Spotter (seguridad en pista)
+        var spotterAlert = spotter.ProcessTelemetry(data);
+        if (!string.IsNullOrEmpty(spotterAlert))
+            voice.Speak(spotterAlert);
 
-    // Prioridad 2: Limitador de boxes (avisa en sector 3 si toca parar)
-    bool shouldPitThisLap = fuelCalculator.AverageFuelPerLap > 0
-        && (data.FuelLeft / fuelCalculator.AverageFuelPerLap) <= 2.0;
-    var pitLimiterAlert = pitLimiterMonitor.ProcessTelemetry(data, shouldPitThisLap);
-    if (!string.IsNullOrEmpty(pitLimiterAlert))
-        voice.Speak(pitLimiterAlert);
+        // Prioridad 2: Limitador de boxes (avisa en sector 3 si toca parar)
+        bool shouldPitThisLap = fuelCalculator.AverageFuelPerLap > 0
+            && (data.FuelLeft / fuelCalculator.AverageFuelPerLap) <= 2.0;
+        var pitLimiterAlert = pitLimiterMonitor.ProcessTelemetry(data, shouldPitThisLap);
+        if (!string.IsNullOrEmpty(pitLimiterAlert))
+            voice.Speak(pitLimiterAlert);
 
-    // Prioridad 3: Parte al salir de boxes
-    var pitExitAlert = pitExitMonitor.ProcessTelemetry(data, fuelCalculator.AverageFuelPerLap);
-    if (!string.IsNullOrEmpty(pitExitAlert))
-        voice.Speak(pitExitAlert);
+        // Prioridad 3: Parte al salir de boxes
+        var pitExitAlert = pitExitMonitor.ProcessTelemetry(data, fuelCalculator.AverageFuelPerLap);
+        if (!string.IsNullOrEmpty(pitExitAlert))
+            voice.Speak(pitExitAlert);
 
-    // Prioridad 4: Combustible
-    var fuelAlert = fuelCalculator.ProcessTelemetry(data);
-    if (!string.IsNullOrEmpty(fuelAlert))
-        voice.Speak(fuelAlert);
+        // Prioridad 4: Combustible
+        var fuelAlert = fuelCalculator.ProcessTelemetry(data);
+        if (!string.IsNullOrEmpty(fuelAlert))
+            voice.Speak(fuelAlert);
 
-    // Prioridad 5: Neumaticos
-    var tireAlert = tireMonitor.ProcessTelemetry(data);
-    if (!string.IsNullOrEmpty(tireAlert))
-        voice.Speak(tireAlert);
+        // Prioridad 5: Neumaticos
+        var tireAlert = tireMonitor.ProcessTelemetry(data);
+        if (!string.IsNullOrEmpty(tireAlert))
+            voice.Speak(tireAlert);
+    }
 
     // Prioridad 6: Ritmo de rivales (actualizamos en silencio)
     paceTracker.UpdateTelemetry(data);

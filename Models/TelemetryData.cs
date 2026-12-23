@@ -10,6 +10,7 @@ namespace RaceRoomEngineer.Models
         public double LastLapTime { get; set; }
         public bool InPitLane { get; set; }
         public int TrackSector { get; set; }
+        public bool IsRaceFinished { get; set; }
 
         public double TireWearFL { get; set; }
         public double TireWearFR { get; set; }
