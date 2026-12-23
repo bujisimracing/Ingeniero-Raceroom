@@ -60,7 +60,10 @@ var voiceCommands = new VoiceCommandService(action =>
             else if (latestData.SessionTimeRemaining > 0)
             {
                 int minutos = (int)Math.Ceiling(latestData.SessionTimeRemaining / 60.0);
-                voice.Speak($"Quedan unos {minutos} minutos, aproximadamente {remainingLaps} vueltas.");
+                if (remainingLaps > 0)
+                    voice.Speak($"Quedan unos {minutos} minutos, aproximadamente {remainingLaps} vueltas.");
+                else
+                    voice.Speak($"Quedan unos {minutos} minutos. Aun estoy calculando las vueltas restantes.");
             }
             else if (remainingLaps > 0)
                 voice.Speak($"Faltan aproximadamente {remainingLaps} vueltas.");
@@ -91,7 +94,7 @@ var voiceCommands = new VoiceCommandService(action =>
     }
 });
 
-Console.WriteLine("=== RaceRoom Engineer Iniciado (Modo RaceRoom Real) ===");
+Console.WriteLine("=== RaceRoom Engineer Iniciado ===");
 Console.WriteLine("Elige el modo de microfono:");
 Console.WriteLine("  1 - Microfono abierto continuo");
 Console.WriteLine("  2 - Pulsar para hablar (Push-to-Talk)");
@@ -111,6 +114,7 @@ if (usePushToTalk)
 voice.Speak("Ingeniero de pista conectado.");
 voiceCommands.Start(usePushToTalk);
 
+bool waitingMessageShown = false;
 int debugCounter = 0;
 
 while (true)
@@ -121,15 +125,17 @@ while (true)
     // Si RaceRoom esta cerrado o en menu (sin telemetria real), no lanzamos alertas
     if (data.FuelCapacity <= 0)
     {
-        debugCounter++;
-        if (debugCounter >= 10)
+        if (!waitingMessageShown)
         {
-            debugCounter = 0;
             Console.WriteLine("[ESPERANDO] RaceRoom cerrado o en menu...");
+            waitingMessageShown = true;
         }
-        Thread.Sleep(200);
+        Thread.Sleep(500);
         continue;
     }
+
+    // En cuanto entramos a pista, reseteamos el aviso por si luego volvemos al menu
+    waitingMessageShown = false;
 
     // DEBUG: imprime valores reales cada ~2 segundos (10 ciclos de 200ms)
     debugCounter++;

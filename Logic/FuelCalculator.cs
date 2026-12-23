@@ -20,6 +20,23 @@ namespace RaceRoomEngineer.Logic
 
         public string? ProcessTelemetry(TelemetryData data)
         {
+            // Actualizamos el estimado de vueltas restantes en tiempo real
+            if (data.TotalLaps > 0)
+            {
+                EstimatedRemainingLaps = Math.Max(0, data.TotalLaps - data.CompletedLaps);
+            }
+            else if (data.SessionTimeRemaining > 0)
+            {
+                double refLapTime = _lapTimeHistory.Count > 0
+                    ? _lapTimeHistory.Average()
+                    : (data.LastLapTime > 10 ? data.LastLapTime : 0);
+
+                if (refLapTime > 10)
+                {
+                    EstimatedRemainingLaps = (int)Math.Ceiling(data.SessionTimeRemaining / refLapTime) + 1;
+                }
+            }
+
             // Si entramos a boxes, reseteamos los avisos para el siguiente stint
             if (data.InPitLane)
             {
@@ -36,7 +53,7 @@ namespace RaceRoomEngineer.Logic
                 if (currentLapsLeft <= 1.2 && EstimatedRemainingLaps > 1)
                 {
                     _emergencyWarningGiven = true;
-                    return "Atención, combustible crítico. Entra a boxes en esta vuelta o no llegas.";
+                    return "Atencion, combustible critico. Entra a boxes en esta vuelta o no llegas.";
                 }
             }
 
@@ -80,7 +97,7 @@ namespace RaceRoomEngineer.Logic
             double fuelToAdd = Math.Ceiling(fuelNeededTotal - data.FuelLeft);
 
             // Resumen silencioso en consola
-            Console.WriteLine($"Vuelta {data.CompletedLaps} | Consumo: {avgFuelPerLap:F2}L | Quedan: {data.FuelLeft:F1}L ({lapsOfFuelLeft:F1} vtas) | Faltan: {lapsRemaining} vtas | Añadir (+{SafetyMarginLaps} vta): {Math.Max(0, fuelToAdd)}L");
+            Console.WriteLine($"Vuelta {data.CompletedLaps} | Consumo: {avgFuelPerLap:F2}L | Quedan: {data.FuelLeft:F1}L ({lapsOfFuelLeft:F1} vtas) | Faltan: {lapsRemaining} vtas | Anadir (+{SafetyMarginLaps} vta): {Math.Max(0, fuelToAdd)}L");
 
             // Si nos llega con el margen de 0.8 vueltas para terminar, no molestamos
             if (fuelToAdd <= 0)
@@ -90,14 +107,14 @@ namespace RaceRoomEngineer.Logic
             if (lapsOfFuelLeft <= 3.3 && lapsOfFuelLeft > 2.0 && !_twoLapsWarningGiven)
             {
                 _twoLapsWarningGiven = true;
-                return $"En 2 vueltas entramos a repostar. Piensa en añadir {fuelToAdd} litros.";
+                return $"En 2 vueltas entramos a repostar. Piensa en anadir {fuelToAdd} litros.";
             }
 
-            // Aviso 2: Hay que entrar en esta vuelta (con margen de 0.8 vueltas en la recámara)
+            // Aviso 2: Hay que entrar en esta vuelta (con margen de 0.8 vueltas en la recamara)
             if (lapsOfFuelLeft <= 2.0 && !_pitNowWarningGiven)
             {
                 _pitNowWarningGiven = true;
-                return $"Vas pa dentro, sin paquetes ni falacias. Entra ya y añade {fuelToAdd} litros.";
+                return $"Vas pa dentro, sin paquetes ni falacias. Entra ya y anade {fuelToAdd} litros.";
             }
 
             return null;
