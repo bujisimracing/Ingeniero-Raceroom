@@ -56,7 +56,9 @@ var voiceCommands = new VoiceCommandService(action =>
 
         case "time_remaining":
             if (isLapRace)
+            {
                 voice.Speak($"Faltan {remainingLaps} vueltas para terminar.");
+            }
             else if (latestData.SessionTimeRemaining > 0)
             {
                 int minutos = (int)Math.Ceiling(latestData.SessionTimeRemaining / 60.0);
@@ -66,9 +68,13 @@ var voiceCommands = new VoiceCommandService(action =>
                     voice.Speak($"Quedan unos {minutos} minutos. Aun estoy calculando las vueltas restantes.");
             }
             else if (remainingLaps > 0)
+            {
                 voice.Speak($"Faltan aproximadamente {remainingLaps} vueltas.");
+            }
             else
+            {
                 voice.Speak("Todavia estoy calculando el tiempo restante.");
+            }
             break;
 
         case "pit_window":
@@ -115,7 +121,6 @@ voice.Speak("Ingeniero de pista conectado.");
 voiceCommands.Start(usePushToTalk);
 
 bool waitingMessageShown = false;
-int debugCounter = 0;
 
 while (true)
 {
@@ -136,23 +141,6 @@ while (true)
 
     // En cuanto entramos a pista, reseteamos el aviso por si luego volvemos al menu
     waitingMessageShown = false;
-
-    // DEBUG: imprime valores reales cada ~2 segundos (10 ciclos de 200ms)
-    debugCounter++;
-    if (debugCounter >= 10)
-    {
-        debugCounter = 0;
-        Console.WriteLine(
-            "[DEBUG] Vuelta: " + data.CompletedLaps + "/" + data.TotalLaps +
-            " | Gas: " + data.FuelLeft.ToString("F2") + "/" + data.FuelCapacity.ToString("F2") +
-            " | Ruedas FL/FR/RL/RR: " +
-            data.TireWearFL.ToString("F2") + "/" +
-            data.TireWearFR.ToString("F2") + "/" +
-            data.TireWearRL.ToString("F2") + "/" +
-            data.TireWearRR.ToString("F2") +
-            " | Vel: " + data.CarSpeedKmh.ToString("F0") + " km/h"
-        );
-    }
 
     // Prioridad 1: Spotter (seguridad en pista)
     var spotterAlert = spotter.ProcessTelemetry(data);

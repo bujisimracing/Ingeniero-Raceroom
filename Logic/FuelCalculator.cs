@@ -20,7 +20,20 @@ namespace RaceRoomEngineer.Logic
 
         public string? ProcessTelemetry(TelemetryData data)
         {
-            // Actualizamos el estimado de vueltas restantes en tiempo real
+            // 1. Si cambiamos de sesion o reiniciamos carrera (bajan las vueltas), limpiamos todo
+            if (_lastProcessedLap != -1 && data.CompletedLaps < _lastProcessedLap)
+            {
+                _lastProcessedLap = -1;
+                _fuelAtLastLap = -1;
+                _fuelPerLapHistory.Clear();
+                _lapTimeHistory.Clear();
+                EstimatedRemainingLaps = 0;
+                _twoLapsWarningGiven = false;
+                _pitNowWarningGiven = false;
+                _emergencyWarningGiven = false;
+            }
+
+            // 2. Actualizamos vueltas restantes en tiempo real (clave para carreras por tiempo)
             if (data.TotalLaps > 0)
             {
                 EstimatedRemainingLaps = Math.Max(0, data.TotalLaps - data.CompletedLaps);
@@ -37,7 +50,7 @@ namespace RaceRoomEngineer.Logic
                 }
             }
 
-            // Si entramos a boxes, reseteamos los avisos para el siguiente stint
+            // 3. Si entramos a boxes, reseteamos los avisos para el siguiente stint
             if (data.InPitLane)
             {
                 _twoLapsWarningGiven = false;
@@ -45,7 +58,7 @@ namespace RaceRoomEngineer.Logic
                 _emergencyWarningGiven = false;
             }
 
-            // Aviso de emergencia en tiempo real (en mitad de vuelta) si bajamos del margen seguro
+            // 4. Aviso de emergencia en tiempo real (solo si ya tenemos historial fiable)
             if (_fuelPerLapHistory.Count > 0 && !data.InPitLane && !_emergencyWarningGiven)
             {
                 double currentAvgFuel = _fuelPerLapHistory.Average();
@@ -57,24 +70,37 @@ namespace RaceRoomEngineer.Logic
                 }
             }
 
-            // Solo recalculamos el consumo cuando completamos una nueva vuelta
+            // 5. Solo recalculamos el consumo cuando completamos una nueva vuelta
             if (data.CompletedLaps <= _lastProcessedLap)
                 return null;
 
-            if (_fuelAtLastLap > 0 && !data.InPitLane)
+            // Medimos consumo solo si no venimos de boxes y avanzamos exactamente 1 vuelta
+            if (_fuelAtLastLap > 0 && !data.InPitLane && data.CompletedLaps == _lastProcessedLap + 1)
             {
                 double fuelUsed = _fuelAtLastLap - data.FuelLeft;
-                if (fuelUsed > 0.1 && fuelUsed < 20)
+
+                // Descartamos valores irreales o saltos bruscos de carga de gasolina
+                bool isReasonable = fuelUsed > 0.3 && fuelUsed < 10.0;
+                if (isReasonable && _fuelPerLapHistory.Count > 0)
+                {
+                    double currentAvg = _fuelPerLapHistory.Average();
+                    if (fuelUsed > currentAvg * 2.5)
+                        isReasonable = false;
+                }
+
+                if (isReasonable)
                 {
                     _fuelPerLapHistory.Add(fuelUsed);
-                    if (_fuelPerLapHistory.Count > 5) _fuelPerLapHistory.RemoveAt(0);
+                    if (_fuelPerLapHistory.Count > 5)
+                        _fuelPerLapHistory.RemoveAt(0);
                 }
             }
 
             if (data.LastLapTime > 10)
             {
                 _lapTimeHistory.Add(data.LastLapTime);
-                if (_lapTimeHistory.Count > 5) _lapTimeHistory.RemoveAt(0);
+                if (_lapTimeHistory.Count > 5)
+                    _lapTimeHistory.RemoveAt(0);
             }
 
             _lastProcessedLap = data.CompletedLaps;
@@ -96,10 +122,7 @@ namespace RaceRoomEngineer.Logic
             double fuelNeededTotal = (lapsRemaining + SafetyMarginLaps) * avgFuelPerLap;
             double fuelToAdd = Math.Ceiling(fuelNeededTotal - data.FuelLeft);
 
-            // Resumen silencioso en consola
-            Console.WriteLine($"Vuelta {data.CompletedLaps} | Consumo: {avgFuelPerLap:F2}L | Quedan: {data.FuelLeft:F1}L ({lapsOfFuelLeft:F1} vtas) | Faltan: {lapsRemaining} vtas | Anadir (+{SafetyMarginLaps} vta): {Math.Max(0, fuelToAdd)}L");
-
-            // Si nos llega con el margen de 0.8 vueltas para terminar, no molestamos
+            // Si llegamos con el margen de seguridad, no molestamos
             if (fuelToAdd <= 0)
                 return null;
 
@@ -110,7 +133,7 @@ namespace RaceRoomEngineer.Logic
                 return $"En 2 vueltas entramos a repostar. Piensa en anadir {fuelToAdd} litros.";
             }
 
-            // Aviso 2: Hay que entrar en esta vuelta (con margen de 0.8 vueltas en la recamara)
+            // Aviso 2: Hay que entrar en esta vuelta (margen de 0.8 vueltas)
             if (lapsOfFuelLeft <= 2.0 && !_pitNowWarningGiven)
             {
                 _pitNowWarningGiven = true;
