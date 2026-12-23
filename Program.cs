@@ -56,6 +56,18 @@ var voiceCommands = new VoiceCommandService(action =>
             }
             break;
 
+        case "fuel_consumption":
+            if (fuelCalculator.AverageFuelPerLap > 0)
+            {
+                double avgConsumption = Math.Round(fuelCalculator.AverageFuelPerLap, 2);
+                voice.Speak($"Estamos consumiendo {avgConsumption} litros por vuelta.");
+            }
+            else
+            {
+                voice.Speak("Todavia estoy calculando el consumo por vuelta.");
+            }
+            break;
+
         case "time_remaining":
             if (isLapRace)
             {

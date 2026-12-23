@@ -17,6 +17,12 @@
     "cuánto combustible queda",
     "cómo vamos de gasolina"
   ],
+  "fuel_consumption": [
+    "consumo",
+    "consumo actual",
+    "cuánto consumimos",
+    "consumo por vuelta"
+  ],
   "time_remaining": [
     "cuánto falta para terminar",
     "cuánto queda",
